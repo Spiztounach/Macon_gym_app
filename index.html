@@ -2116,7 +2116,7 @@
 
         // ────────────────────────────────────────────────────────────── CONFIGURATION
         // ──────────────────────────────────────────────────────────────
-        const APP_VERSION = '1.45.0';
+        const APP_VERSION = '1.45.2';
         const COMPETITION_LEVEL_ID = 'COMP-ZONE';
         const COMPETITION_LEVEL_NAME = '🏆 Compétition & Équipes';
         const PLANNING_LEVEL_ID = 'PLAN-ZONE';
@@ -6967,39 +6967,86 @@
             return rows;
         }
 
+        function buildPlanningCompactPortraitRows() {
+            return buildPlanningCompactPdfRows().flatMap(row => {
+                const level = String(row[0] && row[0].content || '');
+                if (level === 'MICRO') {
+                    return [[
+                        {
+                            content: row[1],
+                            styles: {fontStyle: 'bold', textColor: [107, 33, 168], valign: 'middle'}
+                        },
+                        row[2],
+                        [row[3], row[4]].filter(Boolean).join('\n'),
+                        {
+                            content: row[5],
+                            styles: {fontStyle: 'bold', halign: 'center', valign: 'middle'}
+                        }
+                    ]];
+                }
+                const macro = level === 'MACRO';
+                const fillColor = macro ? [15, 118, 110] : [37, 99, 235];
+                const detailFill = macro ? [240, 253, 250] : [239, 246, 255];
+                const cycleName = String(row[1] || '').replace(/\n+/g, ' — ');
+                return [
+                    [{
+                        content: `${level} · ${cycleName}`,
+                        colSpan: 4,
+                        styles: {
+                            fillColor,
+                            textColor: [255, 255, 255],
+                            fontStyle: 'bold',
+                            fontSize: 8.2,
+                            cellPadding: 2.1,
+                            valign: 'middle'
+                        }
+                    }],
+                    [
+                        {
+                            content: 'Synthèse',
+                            styles: {fillColor: detailFill, fontStyle: 'bold', textColor: macro ? [15, 118, 110] : [29, 78, 216]}
+                        },
+                        {content: row[2], styles: {fillColor: detailFill}},
+                        {content: [row[3], row[4]].filter(Boolean).join('\n'), styles: {fillColor: detailFill}},
+                        {content: row[5], styles: {fillColor: detailFill, fontStyle: 'bold', halign: 'center'}}
+                    ]
+                ];
+            });
+        }
+
         function createCompactPlanningPdfDocument(jsPDF, referenceDate = new Date()) {
-            const doc = new jsPDF({orientation: 'landscape', unit: 'mm', format: 'a4'});
+            const doc = new jsPDF({orientation: 'portrait', unit: 'mm', format: 'a4'});
             if (typeof doc.autoTable !== 'function') throw new Error('Le module de tableau PDF est indisponible.');
             const bounds = getPdfPrintSafeBounds(doc);
-            const rows = buildPlanningCompactPdfRows();
+            const rows = buildPlanningCompactPortraitRows();
             const macrocycles = getPlanningCollection('macrocycle');
             const countdown = getNextPlanningCompetitionCountdown(referenceDate);
             const seasons = [...new Set(macrocycles.map(item => item.season).filter(Boolean))].join(' / ');
             doc.setFillColor(15, 118, 110);
-            doc.rect(0, 0, bounds.pageWidth, 36, 'F');
+            doc.rect(0, 0, bounds.pageWidth, 38, 'F');
             doc.setTextColor(255, 255, 255);
             doc.setFont('helvetica', 'bold');
-            doc.setFontSize(15);
+            doc.setFontSize(14);
             doc.text('Planification allégée - Macro / Méso / Micro', bounds.left, 14);
             doc.setFont('helvetica', 'normal');
-            doc.setFontSize(8.5);
+            doc.setFontSize(8);
             doc.text(`${data.planning.title || 'Planification'}${seasons ? ` · ${seasons}` : ''}`, bounds.left, 22);
             doc.text(`Export du ${new Date().toLocaleDateString('fr-FR')}`, bounds.right, 22, {align: 'right'});
             doc.setFont('helvetica', 'bold');
-            doc.setFontSize(8);
+            doc.setFontSize(7.5);
             const countdownText = countdown
                 ? `Prochaine compétition : ${countdown.competition.name} · ${formatPlanningDate(countdown.competition.startDate)} · ${countdown.daysUntil === 0 ? "aujourd'hui" : `J-${countdown.daysUntil}`} · ${countdown.sessions} séance(s) · ${formatPlanningHours(countdown.hours)} restantes`
                 : 'Aucune compétition à venir renseignée dans la planification.';
-            doc.text(doc.splitTextToSize(countdownText, bounds.width).slice(0, 1), bounds.left, 30);
+            doc.text(doc.splitTextToSize(countdownText, bounds.width).slice(0, 2), bounds.left, 29);
             doc.autoTable({
-                startY: 41,
-                head: [['Niveau', 'Cycle', 'Période', 'Objectif', 'Charge / repères', 'Volume']],
+                startY: 43,
+                head: [['Cycle', 'Période', 'Objectif / repères', 'Volume']],
                 body: rows,
                 theme: 'grid',
                 showHead: 'everyPage',
                 styles: {
-                    fontSize: 6.7,
-                    cellPadding: 1.5,
+                    fontSize: 7,
+                    cellPadding: 1.7,
                     valign: 'middle',
                     overflow: 'linebreak',
                     lineColor: [203, 213, 225],
@@ -7013,15 +7060,20 @@
                 },
                 alternateRowStyles: {fillColor: [250, 250, 252]},
                 columnStyles: {
-                    0: {cellWidth: 18},
-                    1: {cellWidth: 51, fontStyle: 'bold'},
-                    2: {cellWidth: 34},
-                    3: {cellWidth: 78},
-                    4: {cellWidth: 64},
-                    5: {cellWidth: 32, halign: 'center', fontStyle: 'bold'}
+                    0: {cellWidth: 36, fontStyle: 'bold'},
+                    1: {cellWidth: 32},
+                    2: {cellWidth: 96},
+                    3: {cellWidth: 26, halign: 'center', fontStyle: 'bold'}
                 },
-                margin: getPdfPrintSafeTableMargins({top: 12}),
-                rowPageBreak: 'avoid'
+                margin: getPdfPrintSafeTableMargins({top: 23}),
+                rowPageBreak: 'avoid',
+                didDrawPage: tableData => {
+                    if (tableData.pageNumber <= 1) return;
+                    doc.setTextColor(15, 118, 110);
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(8.5);
+                    doc.text('Planification allégée - suite', bounds.left, 14);
+                }
             });
             addPdfPrintSafeFooters(doc, 'Mâcon Gym Suivi - planification allégée');
             return doc;
@@ -12485,7 +12537,7 @@
             return {valid: true, value};
         }
 
-        function resolveMovementScoringRecord(item, apparatus = getCurrentMovementApparatusKey(), requestedProgram = undefined) {
+        function resolveMovementScoringRecord(item, apparatus = getCurrentMovementApparatusKey(), requestedProgram = undefined, requestedVariant = undefined) {
             const selectedProgram = requestedProgram || (
                 typeof getMovementProgramFilter === 'function' ? getMovementProgramFilter() : 'federal_a'
             );
@@ -12502,28 +12554,36 @@
             const record = byApparatus && typeof byApparatus === 'object' ? byApparatus : {};
             const scoringVariant = apparatus === 'saut' && program === 'federal_b'
                 ? 'trampo_tremp'
-                : movementSautScoringVariant;
+                : requestedVariant === 'trampo_tremp' ? 'trampo_tremp'
+                    : requestedVariant === 'tremplin' ? 'tremplin'
+                        : movementSautScoringVariant;
             const variantValue = apparatus === 'saut' && record.variants && typeof record.variants === 'object'
                 ? record.variants[scoringVariant]
+                : undefined;
+            const variantBonus = apparatus === 'saut' && record.bonusVariants && typeof record.bonusVariants === 'object'
+                ? record.bonusVariants[scoringVariant]
                 : undefined;
             const movementSource = variantValue !== undefined
                 ? variantValue
                 : Object.hasOwn(record, 'movementValue')
                     ? record.movementValue
                     : item && item.movementValue;
-            const bonusSource = Object.hasOwn(record, 'bonusValue')
-                ? record.bonusValue
-                : item && item.bonusValue;
+            const bonusSource = variantBonus !== undefined
+                ? variantBonus
+                : Object.hasOwn(record, 'bonusValue')
+                    ? record.bonusValue
+                    : item && item.bonusValue;
             return {
                 movementValue: normalizeMovementScoringValue(movementSource),
                 bonusValue: normalizeMovementScoringValue(bonusSource) || 0,
                 bonusRule: String(record.bonusRule || item && item.bonusRule || ''),
-                program
+                program,
+                variant: apparatus === 'saut' ? scoringVariant : ''
             };
         }
 
-        function getDefaultSigleScoring(item, apparatus = getCurrentMovementApparatusKey(), requestedProgram = undefined) {
-            const base = resolveMovementScoringRecord(item, apparatus, requestedProgram);
+        function getDefaultSigleScoring(item, apparatus = getCurrentMovementApparatusKey(), requestedProgram = undefined, requestedVariant = undefined) {
+            const base = resolveMovementScoringRecord(item, apparatus, requestedProgram, requestedVariant);
             const saved = data.defaultSigleScoring && item
                 ? data.defaultSigleScoring[item.abrev]
                 : null;
@@ -12541,20 +12601,31 @@
                 : saved && (!saved.scoringByApparatus && !saved.scoringByProgram || !item.catalogId)
                     ? saved
                     : null;
+            const variantValue = apparatus === 'saut' && override && override.variants && typeof override.variants === 'object'
+                ? override.variants[base.variant]
+                : undefined;
+            const variantBonus = apparatus === 'saut' && override && override.bonusVariants && typeof override.bonusVariants === 'object'
+                ? override.bonusVariants[base.variant]
+                : undefined;
             return {
-                movementValue: override && Object.hasOwn(override, 'movementValue')
-                    ? normalizeMovementScoringValue(override.movementValue)
-                    : base.movementValue,
-                bonusValue: override && Object.hasOwn(override, 'bonusValue')
-                    ? normalizeMovementScoringValue(override.bonusValue) || 0
-                    : base.bonusValue,
+                movementValue: variantValue !== undefined
+                    ? normalizeMovementScoringValue(variantValue)
+                    : override && Object.hasOwn(override, 'movementValue')
+                        ? normalizeMovementScoringValue(override.movementValue)
+                        : base.movementValue,
+                bonusValue: variantBonus !== undefined
+                    ? normalizeMovementScoringValue(variantBonus) || 0
+                    : override && Object.hasOwn(override, 'bonusValue')
+                        ? normalizeMovementScoringValue(override.bonusValue) || 0
+                        : base.bonusValue,
                 bonusRule: String(override && override.bonusRule || base.bonusRule || ''),
-                program: base.program
+                program: base.program,
+                variant: base.variant
             };
         }
 
-        function getCustomSigleScoring(item, apparatus = getCurrentMovementApparatusKey(), requestedProgram = undefined) {
-            return resolveMovementScoringRecord(item, apparatus, requestedProgram);
+        function getCustomSigleScoring(item, apparatus = getCurrentMovementApparatusKey(), requestedProgram = undefined, requestedVariant = undefined) {
+            return resolveMovementScoringRecord(item, apparatus, requestedProgram, requestedVariant);
         }
 
         function getCustomSigleScoringSummary(item) {
@@ -12807,6 +12878,7 @@
                 if (uniqueOccurrences.length > 1)
                     warnings.push(`${uniqueOccurrences.length - 1} saut${uniqueOccurrences.length - 1 === 1 ? '' : 's'} supplémentaire${uniqueOccurrences.length - 1 === 1 ? '' : 's'} non additionné${uniqueOccurrences.length - 1 === 1 ? '' : 's'} à la note D`);
                 movementValueTotal = countedOccurrences.reduce((total, occurrence) => total + occurrence.movementValue, 0);
+                automaticBonusTotal = countedOccurrences.reduce((total, occurrence) => total + occurrence.bonusValue, 0);
             } else if (scoringProgram === 'federal_b') {
                 const underTen = age !== null && age < 10;
                 if (age === null) warnings.push("date de naissance manquante : règles 10 ans et plus appliquées provisoirement");
@@ -13087,7 +13159,12 @@
             if (artisticRow) artisticRow.classList.toggle('hidden', !artisticText);
             if (artisticOutput) artisticOutput.textContent = artisticText;
             if (context) {
-                if (programs.length > 1) context.textContent = 'Les notes A et B sont calculées séparément avec leurs propres valeurs et bonifications.';
+                if (currentMvtAgres === 'Saut') {
+                    const materialLabel = movementSautScoringVariant === 'trampo_tremp' ? 'Trampo-tremp' : 'Tremplin';
+                    context.textContent = programs.length > 1
+                        ? `Saut : le Fédéral A utilise ${materialLabel} ; le Fédéral B reste au trampo-tremp. Chaque matériel applique sa propre valeur et sa propre bonification.`
+                        : `Saut : la valeur et la bonification enregistrées pour ${selectedProgram === 'federal_b' ? 'Trampo-tremp' : materialLabel} sont appliquées à la note de départ.`;
+                } else if (programs.length > 1) context.textContent = 'Les notes A et B sont calculées séparément avec leurs propres valeurs et bonifications.';
                 else if (selectedProgram === 'federal_b') {
                     const age = scores[0] && scores[0].age;
                     context.textContent = age === null
@@ -13536,9 +13613,24 @@
             return Object.fromEntries(PROGRESSION_APPARATUS.map(({key}) => {
                 const valueInput = document.getElementById(`sigle-score-value-${key}`);
                 const bonusInput = document.getElementById(`sigle-score-bonus-${key}`);
-                return [key, valueInput || bonusInput ? {
+                const tremplinValue = document.getElementById(`sigle-score-value-${key}-tremplin`);
+                const trampoValue = document.getElementById(`sigle-score-value-${key}-trampo_tremp`);
+                const tremplinBonus = document.getElementById(`sigle-score-bonus-${key}-tremplin`);
+                const trampoBonus = document.getElementById(`sigle-score-bonus-${key}-trampo_tremp`);
+                const hasVariantInput = tremplinValue || trampoValue || tremplinBonus || trampoBonus;
+                return [key, valueInput || bonusInput || hasVariantInput ? {
                     movementValue: valueInput ? valueInput.value : '',
-                    bonusValue: bonusInput ? bonusInput.value : ''
+                    bonusValue: bonusInput ? bonusInput.value : '',
+                    ...(hasVariantInput ? {
+                        variants: {
+                            tremplin: tremplinValue ? tremplinValue.value : '',
+                            trampo_tremp: trampoValue ? trampoValue.value : ''
+                        },
+                        bonusVariants: {
+                            tremplin: tremplinBonus ? tremplinBonus.value : '',
+                            trampo_tremp: trampoBonus ? trampoBonus.value : ''
+                        }
+                    } : {})
                 } : null];
             }).filter(([, value]) => value));
         }
@@ -13561,8 +13653,37 @@
             }
             container.innerHTML = selected.map(apparatus => {
                 const definition = PROGRESSION_APPARATUS.find(entry => entry.key === apparatus);
-                const scoring = getCustomSigleScoring(sourceItem, apparatus);
                 const draft = drafts[apparatus];
+                if (apparatus === 'saut') {
+                    const tremplinScoring = getCustomSigleScoring(sourceItem, apparatus, undefined, 'tremplin');
+                    const trampoScoring = getCustomSigleScoring(sourceItem, apparatus, undefined, 'trampo_tremp');
+                    const variantValue = (variant, scoring) => draft && draft.variants
+                        ? draft.variants[variant]
+                        : movementScoringInputValue(scoring.movementValue);
+                    const variantBonus = (variant, scoring) => draft && draft.bonusVariants
+                        ? draft.bonusVariants[variant]
+                        : movementScoringInputValue(scoring.bonusValue);
+                    const renderVariant = (variant, label, scoring, colorClasses) => `<section class="rounded-lg border p-2 ${colorClasses}">
+                        <p class="text-[10px] font-black">${escapeHtml(label)}</p>
+                        <div class="mt-2 grid grid-cols-2 gap-2">
+                            <label class="text-[9px] font-semibold text-gray-600">Valeur
+                                <input id="sigle-score-value-saut-${variant}" type="text" inputmode="decimal" value="${escapeHtml(variantValue(variant, scoring))}" placeholder="0,00" class="mt-1 w-full rounded border border-purple-200 bg-white p-2 text-xs">
+                            </label>
+                            <label class="text-[9px] font-semibold text-gray-600">Bonification
+                                <input id="sigle-score-bonus-saut-${variant}" type="text" inputmode="decimal" value="${escapeHtml(variantBonus(variant, scoring))}" placeholder="0,00" class="mt-1 w-full rounded border border-purple-200 bg-white p-2 text-xs">
+                            </label>
+                        </div>
+                    </section>`;
+                    return `<fieldset class="rounded-lg border border-purple-100 bg-purple-50/40 p-2 sm:col-span-2">
+                        <legend class="px-1 text-[10px] font-black text-purple-800">Saut — valeurs par matériel</legend>
+                        <p class="mb-2 text-[9px] leading-relaxed text-purple-600">Chaque matériel possède sa propre valeur et sa propre bonification. Saisissez 0 si la bonification ne s'applique pas. Le Fédéral B utilise le trampo-tremp.</p>
+                        <div class="grid gap-2 sm:grid-cols-2">
+                            ${renderVariant('tremplin', 'Tremplin', tremplinScoring, 'border-blue-200 bg-blue-50/70 text-blue-800')}
+                            ${renderVariant('trampo_tremp', 'Trampo-tremp', trampoScoring, 'border-amber-200 bg-amber-50/70 text-amber-800')}
+                        </div>
+                    </fieldset>`;
+                }
+                const scoring = getCustomSigleScoring(sourceItem, apparatus);
                 const movementValue = draft ? draft.movementValue : movementScoringInputValue(scoring.movementValue);
                 const bonusValue = draft ? draft.bonusValue : movementScoringInputValue(scoring.bonusValue);
                 return `<fieldset class="rounded-lg border border-purple-100 bg-purple-50/40 p-2">
@@ -13588,7 +13709,19 @@
                 ...item,
                 scoringByApparatus: Object.fromEntries(apparatuses.map(apparatus => [
                     apparatus,
-                    getDefaultSigleScoring(item, apparatus)
+                    apparatus === 'saut'
+                        ? {
+                            ...getDefaultSigleScoring(item, apparatus),
+                            variants: {
+                                tremplin: getDefaultSigleScoring(item, apparatus, undefined, 'tremplin').movementValue,
+                                trampo_tremp: getDefaultSigleScoring(item, apparatus, undefined, 'trampo_tremp').movementValue
+                            },
+                            bonusVariants: {
+                                tremplin: getDefaultSigleScoring(item, apparatus, undefined, 'tremplin').bonusValue,
+                                trampo_tremp: getDefaultSigleScoring(item, apparatus, undefined, 'trampo_tremp').bonusValue
+                            }
+                        }
+                        : getDefaultSigleScoring(item, apparatus)
                 ]))
             };
         }
@@ -13596,6 +13729,30 @@
         function readSigleScoringByApparatus(apparatuses) {
             const scoringByApparatus = {};
             for (const apparatus of apparatuses) {
+                if (apparatus === 'saut') {
+                    const tremplinValue = readMovementScoringInput('sigle-score-value-saut-tremplin', 'La valeur Tremplin');
+                    const trampoValue = readMovementScoringInput('sigle-score-value-saut-trampo_tremp', 'La valeur Trampo-tremp');
+                    const tremplinBonus = readMovementScoringInput('sigle-score-bonus-saut-tremplin', 'La bonification Tremplin');
+                    const trampoBonus = readMovementScoringInput('sigle-score-bonus-saut-trampo_tremp', 'La bonification Trampo-tremp');
+                    if (![tremplinValue, trampoValue, tremplinBonus, trampoBonus].every(result => result.valid))
+                        return {valid: false, value: {}};
+                    const variants = {
+                        tremplin: tremplinValue.value,
+                        trampo_tremp: trampoValue.value
+                    };
+                    const bonusVariants = {
+                        tremplin: tremplinBonus.value,
+                        trampo_tremp: trampoBonus.value
+                    };
+                    const selectedVariant = movementSautScoringVariant === 'trampo_tremp' ? 'trampo_tremp' : 'tremplin';
+                    scoringByApparatus[apparatus] = {
+                        movementValue: variants[selectedVariant],
+                        bonusValue: bonusVariants[selectedVariant],
+                        variants,
+                        bonusVariants
+                    };
+                    continue;
+                }
                 const movementValue = readMovementScoringInput(`sigle-score-value-${apparatus}`, `La valeur ${apparatus}`);
                 const bonusValue = readMovementScoringInput(`sigle-score-bonus-${apparatus}`, `La bonification ${apparatus}`);
                 if (!movementValue.valid || !bonusValue.valid) return {valid: false, value: {}};
@@ -14104,14 +14261,29 @@
             const targetScoringByApparatus = Object.fromEntries(targetApparatuses.map(apparatus => {
                 const saved = sourceScoringByApparatus[apparatus];
                 const legacy = getCustomSigleScoring(previousItem, apparatus);
-                return [apparatus, {
+                const record = {
                     movementValue: normalizeMovementScoringValue(saved && saved.movementValue !== undefined
                         ? saved.movementValue
                         : movementValue !== undefined ? movementValue : legacy.movementValue),
                     bonusValue: normalizeMovementScoringValue(saved && saved.bonusValue !== undefined
                         ? saved.bonusValue
                         : bonusValue !== undefined ? bonusValue : legacy.bonusValue)
-                }];
+                };
+                if (apparatus === 'saut') {
+                    record.variants = Object.fromEntries(['tremplin', 'trampo_tremp'].map(variant => [
+                        variant,
+                        normalizeMovementScoringValue(saved && saved.variants && saved.variants[variant] !== undefined
+                            ? saved.variants[variant]
+                            : getCustomSigleScoring(previousItem, apparatus, undefined, variant).movementValue)
+                    ]));
+                    record.bonusVariants = Object.fromEntries(['tremplin', 'trampo_tremp'].map(variant => [
+                        variant,
+                        normalizeMovementScoringValue(saved && saved.bonusVariants && saved.bonusVariants[variant] !== undefined
+                            ? saved.bonusVariants[variant]
+                            : getCustomSigleScoring(previousItem, apparatus, undefined, variant).bonusValue) || 0
+                    ]));
+                }
+                return [apparatus, record];
             }));
             const firstScoring = targetScoringByApparatus[targetApparatuses[0]] || {movementValue: null, bonusValue: null};
             const targetMovementValue = firstScoring.movementValue;
