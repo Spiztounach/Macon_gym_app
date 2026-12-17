@@ -1333,6 +1333,7 @@
                     </div>
                     <div class="flex flex-wrap items-center justify-end gap-2">
                         <button id="btn-export-planning-compact" type="button" onclick="exportCompactPlanningPDF()" class="rounded-lg border border-teal-200 bg-white px-3 py-2 text-[10px] font-bold text-teal-700 shadow-sm">📄 PDF allégé</button>
+                        <button id="btn-add-planning-competition" type="button" onclick="openPlanningCompetitionEditor()" class="rounded-lg border border-purple-200 bg-white px-3 py-2 text-[10px] font-bold text-purple-700 shadow-sm">🏆 Ajouter une compétition</button>
                         <button type="button" onclick="openPlanningMetadataEditor()" class="ui-theme-zone-action rounded-lg px-3 py-2 text-[10px] font-bold text-white">✏️ Titre et description</button>
                         <span id="planning-source-badge" class="rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-[10px] font-bold text-teal-700">Modèle 2026–2027</span>
                     </div>
@@ -1421,9 +1422,12 @@
                         </div>
                         <button type="button" onclick="openPlanningEditor('session')" class="rounded-lg bg-amber-600 px-3 py-2 text-[10px] font-bold text-white">＋ Ajouter</button>
                     </div>
-                    <div class="grid gap-2 rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:grid-cols-2">
+                    <div class="grid gap-2 rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:grid-cols-3">
                         <label class="text-[10px] font-bold text-gray-600">Microcycle
                             <select id="planning-session-filter" onchange="renderPlanningSessions()" class="mt-1 w-full rounded-lg border border-gray-200 bg-gray-50 p-2 text-xs font-normal"></select>
+                        </label>
+                        <label class="text-[10px] font-bold text-gray-600">Groupe
+                            <select id="planning-session-group-filter" onchange="renderPlanningSessions()" class="mt-1 w-full rounded-lg border border-gray-200 bg-gray-50 p-2 text-xs font-normal"><option value="all">Fédéral A et B</option><option value="federal_a">Fédéral A</option><option value="federal_b">Fédéral B</option></select>
                         </label>
                         <label class="text-[10px] font-bold text-gray-600">Rechercher
                             <input id="planning-session-search" type="search" oninput="renderPlanningSessions()" placeholder="Date, type, statut, note…" class="mt-1 w-full rounded-lg border border-gray-200 bg-gray-50 p-2 text-xs font-normal">
@@ -1723,7 +1727,7 @@
                 </section>
 
                 <section class="rounded-xl border border-amber-200 bg-amber-50/50 p-3">
-                    <div class="flex items-center justify-between gap-2"><div><h3 class="font-bold text-amber-800">Stages et événements ponctuels</h3><p class="text-[9px] text-amber-700">Un stage peut couvrir plusieurs jours. Choisissez « jours ouvrés » pour ignorer le week-end.</p></div><button type="button" onclick="addPlanningEventRow()" class="rounded-lg bg-white px-3 py-2 text-[10px] font-bold text-amber-700">＋ Stage / événement</button></div>
+                    <div class="flex items-center justify-between gap-2"><div><h3 class="font-bold text-amber-800">Stages, compétitions et événements ponctuels</h3><p class="text-[9px] text-amber-700">Choisissez Fédéral A ou Fédéral B. Chaque compétition alimentera son propre échéancier et son propre décompte.</p></div><button type="button" onclick="addPlanningEventRow()" class="rounded-lg bg-white px-3 py-2 text-[10px] font-bold text-amber-700">＋ Stage / compétition</button></div>
                     <div id="planning-event-rules" class="mt-3 space-y-2"></div>
                 </section>
 
@@ -2116,7 +2120,7 @@
 
         // ────────────────────────────────────────────────────────────── CONFIGURATION
         // ──────────────────────────────────────────────────────────────
-        const APP_VERSION = '1.45.2';
+        const APP_VERSION = '1.46.0';
         const COMPETITION_LEVEL_ID = 'COMP-ZONE';
         const COMPETITION_LEVEL_NAME = '🏆 Compétition & Équipes';
         const PLANNING_LEVEL_ID = 'PLAN-ZONE';
@@ -2368,6 +2372,10 @@
             {code: 'PPC', label: 'Préparation pré-compétition'},
             {code: 'PC', label: 'Préparation compétition'},
             {code: 'TR', label: 'Transition — après compétition'}
+        ];
+        const PLANNING_GROUPS = [
+            {key: 'federal_a', label: 'Fédéral A', shortLabel: 'A', accent: '#7c3aed', background: '#f5f3ff'},
+            {key: 'federal_b', label: 'Fédéral B', shortLabel: 'B', accent: '#0369a1', background: '#f0f9ff'}
         ];
         const UI_THEME_FONT_OPTIONS = {
             system: "'Segoe UI', system-ui, sans-serif",
@@ -2703,20 +2711,22 @@
                 useOfficialSchoolHolidays: true,
                 excludePublicHolidays: true,
                 regularRules: [
-                    {id: 'REG-MON', weekday: 1, startTime: '18:15', endTime: '20:15', type: 'Entraînement', label: 'Entraînement du lundi'},
-                    {id: 'REG-WED', weekday: 3, startTime: '14:00', endTime: '16:30', type: 'Entraînement', label: 'Entraînement du mercredi'},
-                    {id: 'REG-THU', weekday: 4, startTime: '18:15', endTime: '20:15', type: 'Entraînement', label: 'Entraînement du jeudi'}
+                    {id: 'REG-FA-MON', groupKey: 'federal_a', weekday: 1, startTime: '18:15', endTime: '20:15', type: 'Entraînement', label: 'Fédéral A — lundi'},
+                    {id: 'REG-FA-WED', groupKey: 'federal_a', weekday: 3, startTime: '14:00', endTime: '16:30', type: 'Entraînement', label: 'Fédéral A — mercredi'},
+                    {id: 'REG-FA-THU', groupKey: 'federal_a', weekday: 4, startTime: '18:15', endTime: '20:15', type: 'Entraînement', label: 'Fédéral A — jeudi'},
+                    {id: 'REG-FB-MON', groupKey: 'federal_b', weekday: 1, startTime: '17:15', endTime: '19:00', type: 'Entraînement', label: 'Fédéral B — lundi'},
+                    {id: 'REG-FB-THU', groupKey: 'federal_b', weekday: 4, startTime: '17:15', endTime: '19:00', type: 'Entraînement', label: 'Fédéral B — jeudi'}
                 ],
                 holidayRules: [],
                 events: [
-                    {id: 'EVENT-2026-10-20', name: 'Stage Toussaint', type: 'Stage', startDate: '2026-10-20', endDate: '2026-10-20', startTime: '13:00', endTime: '18:00', dayMode: 'start', replaceRecurring: true, mesocycleId: 'P02', notes: ''},
-                    {id: 'EVENT-2026-10-22', name: 'Stage Toussaint', type: 'Stage', startDate: '2026-10-22', endDate: '2026-10-23', startTime: '09:00', endTime: '17:00', dayMode: 'all', replaceRecurring: true, mesocycleId: 'P02', notes: ''},
-                    {id: 'EVENT-2026-10-26', name: 'Stage Toussaint', type: 'Stage', startDate: '2026-10-26', endDate: '2026-10-26', startTime: '09:00', endTime: '17:00', dayMode: 'start', replaceRecurring: true, mesocycleId: 'P02', notes: ''},
-                    {id: 'EVENT-2026-10-29', name: 'Stage Toussaint', type: 'Stage', startDate: '2026-10-29', endDate: '2026-10-29', startTime: '09:00', endTime: '17:00', dayMode: 'start', replaceRecurring: true, mesocycleId: 'P02', notes: ''},
-                    {id: 'EVENT-2027-01-23', name: 'Compétition 1', type: 'Compétition', startDate: '2027-01-23', endDate: '2027-01-24', startTime: '', endTime: '', dayMode: 'all', replaceRecurring: true, mesocycleId: 'P08', notes: ''},
-                    {id: 'EVENT-2027-02-15', name: 'Stage février', type: 'Stage', startDate: '2027-02-15', endDate: '2027-02-15', startTime: '09:00', endTime: '17:00', dayMode: 'start', replaceRecurring: true, mesocycleId: 'P10', notes: ''},
-                    {id: 'EVENT-2027-02-16', name: 'Stage février', type: 'Stage', startDate: '2027-02-16', endDate: '2027-02-16', startTime: '09:00', endTime: '15:00', dayMode: 'start', replaceRecurring: true, mesocycleId: 'P10', notes: ''},
-                    {id: 'EVENT-2027-02-22', name: 'Stage février', type: 'Stage', startDate: '2027-02-22', endDate: '2027-02-22', startTime: '09:00', endTime: '17:00', dayMode: 'start', replaceRecurring: true, mesocycleId: 'P10', notes: ''}
+                    {id: 'EVENT-2026-10-20', groupKey: 'federal_a', name: 'Stage Toussaint', type: 'Stage', startDate: '2026-10-20', endDate: '2026-10-20', startTime: '13:00', endTime: '18:00', dayMode: 'start', replaceRecurring: true, mesocycleId: 'P02', notes: ''},
+                    {id: 'EVENT-2026-10-22', groupKey: 'federal_a', name: 'Stage Toussaint', type: 'Stage', startDate: '2026-10-22', endDate: '2026-10-23', startTime: '09:00', endTime: '17:00', dayMode: 'all', replaceRecurring: true, mesocycleId: 'P02', notes: ''},
+                    {id: 'EVENT-2026-10-26', groupKey: 'federal_a', name: 'Stage Toussaint', type: 'Stage', startDate: '2026-10-26', endDate: '2026-10-26', startTime: '09:00', endTime: '17:00', dayMode: 'start', replaceRecurring: true, mesocycleId: 'P02', notes: ''},
+                    {id: 'EVENT-2026-10-29', groupKey: 'federal_a', name: 'Stage Toussaint', type: 'Stage', startDate: '2026-10-29', endDate: '2026-10-29', startTime: '09:00', endTime: '17:00', dayMode: 'start', replaceRecurring: true, mesocycleId: 'P02', notes: ''},
+                    {id: 'EVENT-2027-01-23', groupKey: 'federal_a', name: 'Compétition 1', type: 'Compétition', startDate: '2027-01-23', endDate: '2027-01-24', startTime: '', endTime: '', dayMode: 'all', replaceRecurring: true, mesocycleId: 'P08', notes: ''},
+                    {id: 'EVENT-2027-02-15', groupKey: 'federal_a', name: 'Stage février', type: 'Stage', startDate: '2027-02-15', endDate: '2027-02-15', startTime: '09:00', endTime: '17:00', dayMode: 'start', replaceRecurring: true, mesocycleId: 'P10', notes: ''},
+                    {id: 'EVENT-2027-02-16', groupKey: 'federal_a', name: 'Stage février', type: 'Stage', startDate: '2027-02-16', endDate: '2027-02-16', startTime: '09:00', endTime: '15:00', dayMode: 'start', replaceRecurring: true, mesocycleId: 'P10', notes: ''},
+                    {id: 'EVENT-2027-02-22', groupKey: 'federal_a', name: 'Stage février', type: 'Stage', startDate: '2027-02-22', endDate: '2027-02-22', startTime: '09:00', endTime: '17:00', dayMode: 'start', replaceRecurring: true, mesocycleId: 'P10', notes: ''}
                 ],
                 customHolidayPeriods: [],
                 updatedAt: ''
@@ -2741,6 +2751,7 @@
                 groups.get(key).sessions.push({
                     id: `SESSION-${date}-${String(index + 1).padStart(3, '0')}`,
                     date, startTime, endTime, type, status: 'Planifié', notes: '',
+                    groupKey: 'federal_a',
                     source: type === 'Entraînement' ? 'generated_regular' : 'event'
                 });
             });
@@ -2787,7 +2798,7 @@
             });
             microcycles.sort((left, right) => left.startDate.localeCompare(right.startDate) || left.mesocycleId.localeCompare(right.mesocycleId));
             return {
-                templateVersion: 3,
+                templateVersion: 4,
                 title: 'Planification GAF U13 🗓️',
                 description: 'Organisation de la saison du général vers le détail.',
                 source: 'Programmation saisonnière GAF Fédérale A 10–13 ans 2026–2027',
@@ -2797,6 +2808,7 @@
                     name: 'Saison GAF Fédérale A U13',
                     season: '2026-2027',
                     group: 'GAF Fédérale A 10–13 ans',
+                    groupKey: 'federal_a',
                     startDate: '2026-08-31',
                     endDate: '2027-07-12',
                     sessionsPerWeek: 3,
@@ -2820,11 +2832,37 @@
             return id || fallback;
         }
 
+        function normalizePlanningGroupKey(value, fallback = 'federal_a') {
+            const raw = String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .toLocaleLowerCase('fr').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+            if (['federal_b', 'federale_b', 'fed_b', 'fb', 'b'].includes(raw)) return 'federal_b';
+            if (['federal_a', 'federale_a', 'fed_a', 'fa', 'a'].includes(raw)) return 'federal_a';
+            return PLANNING_GROUPS.some(item => item.key === fallback) ? fallback : 'federal_a';
+        }
+
+        function inferPlanningGroupKey(value, fallback = 'federal_a') {
+            const text = String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .toLocaleLowerCase('fr');
+            if (/\bfederale?\s*b\b|\bfed\.?\s*b\b/.test(text)) return 'federal_b';
+            if (/\bfederale?\s*a\b|\bfed\.?\s*a\b/.test(text)) return 'federal_a';
+            return normalizePlanningGroupKey('', fallback);
+        }
+
+        function getPlanningGroupDefinition(value) {
+            const key = normalizePlanningGroupKey(value);
+            return PLANNING_GROUPS.find(item => item.key === key) || PLANNING_GROUPS[0];
+        }
+
+        function getPlanningGroupLabel(value) {
+            return getPlanningGroupDefinition(value).label;
+        }
+
         function normalizePlanningScheduleRule(value, fallbackId) {
             const source = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
             const weekday = Number(source.weekday);
             return {
                 id: normalizePlanningId(source.id, fallbackId),
+                groupKey: normalizePlanningGroupKey(source.groupKey || source.group || source.category, 'federal_a'),
                 weekday: Number.isInteger(weekday) && weekday >= 0 && weekday <= 6 ? weekday : 1,
                 startTime: /^\d{2}:\d{2}$/.test(String(source.startTime || '')) ? String(source.startTime) : '',
                 endTime: /^\d{2}:\d{2}$/.test(String(source.endTime || '')) ? String(source.endTime) : '',
@@ -2839,6 +2877,7 @@
             const endDate = /^\d{4}-\d{2}-\d{2}$/.test(String(source.endDate || '')) ? String(source.endDate) : startDate;
             return {
                 id: normalizePlanningId(source.id, fallbackId),
+                groupKey: normalizePlanningGroupKey(source.groupKey || source.group || source.category, 'federal_a'),
                 name: normalizePlanningText(source.name || source.type || 'Événement', 120),
                 type: normalizePlanningText(source.type || 'Stage', 60),
                 startDate,
@@ -2917,6 +2956,7 @@
             const inferredSource = String(source.id || '').startsWith('SESSION-20') ? 'legacy' : 'manual';
             return {
                 id: normalizePlanningId(source.id, fallbackId),
+                groupKey: normalizePlanningGroupKey(source.groupKey || source.group || source.category, 'federal_a'),
                 date: /^\d{4}-\d{2}-\d{2}$/.test(String(source.date || '')) ? String(source.date) : '',
                 startTime: /^\d{2}:\d{2}$/.test(String(source.startTime || '')) ? String(source.startTime) : '',
                 endTime: /^\d{2}:\d{2}$/.test(String(source.endTime || '')) ? String(source.endTime) : '',
@@ -2944,7 +2984,8 @@
                 return target;
             }
             const planning = target.planning;
-            planning.templateVersion = Math.max(3, Number(planning.templateVersion) || 1);
+            const previousTemplateVersion = Number(planning.templateVersion) || 1;
+            planning.templateVersion = Math.max(4, previousTemplateVersion);
             planning.title = normalizePlanningText(planning.title || 'Planification GAF U13 🗓️', 100);
             planning.description = normalizePlanningText(planning.description || 'Organisation de la saison du général vers le détail.', 500);
             planning.source = normalizePlanningText(planning.source, 200);
@@ -2964,6 +3005,7 @@
                 name: normalizePlanningText(item.name || 'Macrocycle', 100),
                 season: normalizePlanningText(item.season, 30),
                 group: normalizePlanningText(item.group, 100),
+                groupKey: normalizePlanningGroupKey(item.groupKey || inferPlanningGroupKey(item.group || item.name), 'federal_a'),
                 startDate: normalizePlanningText(item.startDate, 10),
                 endDate: normalizePlanningText(item.endDate, 10),
                 sessionsPerWeek: Math.max(0, Number(item.sessionsPerWeek) || 0),
@@ -3013,6 +3055,12 @@
                 };
             });
             planning.scheduleConfig = normalizePlanningScheduleConfig(planning.scheduleConfig, planning.macrocycles[0] || {});
+            if (previousTemplateVersion < 4 && !planning.scheduleConfig.regularRules.some(rule => rule.groupKey === 'federal_b')) {
+                planning.scheduleConfig.regularRules.push(
+                    normalizePlanningScheduleRule({id: 'REG-FB-MON', groupKey: 'federal_b', weekday: 1, startTime: '17:15', endTime: '19:00', type: 'Entraînement', label: 'Fédéral B — lundi'}, 'REG-FB-MON'),
+                    normalizePlanningScheduleRule({id: 'REG-FB-THU', groupKey: 'federal_b', weekday: 4, startTime: '17:15', endTime: '19:00', type: 'Entraînement', label: 'Fédéral B — jeudi'}, 'REG-FB-THU')
+                );
+            }
             target.planning = planning;
             return target;
         }
@@ -3094,13 +3142,17 @@
             };
         }
 
-        function calculatePlanningVolume(macrocycle, deadlineOnly = false) {
+        function calculatePlanningVolume(macrocycle, deadlineOnly = false, requestedGroupKey = '') {
             const macro = macrocycle && typeof macrocycle === 'object' ? macrocycle : {};
             const startDate = macro.startDate || '';
             const endDate = deadlineOnly && macro.deadlineDate ? macro.deadlineDate : (macro.endDate || '');
+            const groupKey = requestedGroupKey
+                ? normalizePlanningGroupKey(requestedGroupKey)
+                : normalizePlanningGroupKey(macro.groupKey || inferPlanningGroupKey(macro.group || macro.name), 'federal_a');
             const sessions = (data.planning && Array.isArray(data.planning.microcycles) ? data.planning.microcycles : [])
                 .flatMap(microcycle => Array.isArray(microcycle.sessions) ? microcycle.sessions : [])
                 .filter(session => (!startDate || session.date >= startDate) && (!endDate || session.date <= endDate))
+                .filter(session => normalizePlanningGroupKey(session.groupKey) === groupKey)
                 .filter(session => !(deadlineOnly && macro.deadlineDate && session.date === macro.deadlineDate && session.type === 'Compétition'));
             return summarizePlanningSessions(sessions);
         }
@@ -3125,24 +3177,45 @@
             return match ? Math.floor(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])) / 86400000) : null;
         }
 
-        function getPlanningCompetitionMilestones() {
+        function getPlanningLiveCompetitionGroupKey(session) {
+            const explicit = session && (session.groupKey || session.group || session.category);
+            if (explicit) return normalizePlanningGroupKey(explicit);
+            const teams = Array.isArray(data.teams) ? data.teams : [];
+            const levels = Array.isArray(data.levels) ? data.levels : [];
+            const team = teams.find(item => item.id === (session && session.teamId));
+            const level = team ? levels.find(item => item.id === team.levelId) : null;
+            return inferPlanningGroupKey([
+                session && session.name,
+                team && team.name,
+                level && level.name
+            ].filter(Boolean).join(' '), 'federal_a');
+        }
+
+        function getPlanningCompetitionMilestones(requestedGroupKey = '') {
             const candidates = new Map();
+            const filterGroupKey = requestedGroupKey ? normalizePlanningGroupKey(requestedGroupKey) : '';
             const addCandidate = (candidate, priority = 0) => {
                 const startDate = String(candidate && candidate.startDate || '');
                 if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate)) return;
+                const groupKey = normalizePlanningGroupKey(
+                    candidate && candidate.groupKey || inferPlanningGroupKey(candidate && candidate.name, 'federal_a')
+                );
+                if (filterGroupKey && groupKey !== filterGroupKey) return;
                 const rawEndDate = String(candidate.endDate || startDate);
                 const endDate = /^\d{4}-\d{2}-\d{2}$/.test(rawEndDate) && rawEndDate >= startDate ? rawEndDate : startDate;
                 const next = {
                     id: String(candidate.id || `${startDate}-${candidates.size + 1}`),
                     name: normalizePlanningText(candidate.name || 'Compétition', 120) || 'Compétition',
+                    groupKey,
                     startDate,
                     endDate,
                     source: String(candidate.source || 'planning'),
                     priority
                 };
-                const existing = candidates.get(startDate);
+                const candidateKey = `${groupKey}|${startDate}`;
+                const existing = candidates.get(candidateKey);
                 if (!existing || next.priority > existing.priority || next.endDate > existing.endDate)
-                    candidates.set(startDate, next);
+                    candidates.set(candidateKey, next);
             };
             const planning = data.planning && typeof data.planning === 'object' ? data.planning : {};
             const scheduleEvents = planning.scheduleConfig && Array.isArray(planning.scheduleConfig.events)
@@ -3150,21 +3223,24 @@
             scheduleEvents.filter(event => isPlanningCompetitionType(event.type || event.name)).forEach(event => addCandidate({
                 id: event.id,
                 name: event.name || event.type,
+                groupKey: event.groupKey,
                 startDate: event.startDate,
                 endDate: event.endDate,
                 source: 'schedule'
             }, 4));
 
-            const coveredBySchedule = date => [...candidates.values()].some(candidate =>
-                candidate.source === 'schedule' && date >= candidate.startDate && date <= candidate.endDate
+            const coveredBySchedule = (date, groupKey) => [...candidates.values()].some(candidate =>
+                candidate.source === 'schedule' && candidate.groupKey === normalizePlanningGroupKey(groupKey) &&
+                date >= candidate.startDate && date <= candidate.endDate
             );
             const sessions = (Array.isArray(planning.microcycles) ? planning.microcycles : [])
                 .flatMap(microcycle => Array.isArray(microcycle.sessions) ? microcycle.sessions : []);
             sessions.filter(session => isPlanningCompetitionType(session && session.type)).forEach(session => {
-                if (coveredBySchedule(session.date)) return;
+                if (coveredBySchedule(session.date, session.groupKey)) return;
                 addCandidate({
                     id: session.id,
                     name: session.name || session.notes || session.type,
+                    groupKey: session.groupKey,
                     startDate: session.date,
                     endDate: session.date,
                     source: 'session'
@@ -3172,10 +3248,12 @@
             });
 
             (Array.isArray(data.competitionSessions) ? data.competitionSessions : []).forEach(session => {
-                if (coveredBySchedule(session.date)) return;
+                const groupKey = getPlanningLiveCompetitionGroupKey(session);
+                if (coveredBySchedule(session.date, groupKey)) return;
                 addCandidate({
                     id: session.id,
                     name: session.name || 'Compétition',
+                    groupKey,
                     startDate: session.date,
                     endDate: session.date,
                     source: 'competition'
@@ -3183,10 +3261,14 @@
             });
 
             (Array.isArray(planning.macrocycles) ? planning.macrocycles : []).forEach(macrocycle => {
-                if (!isPlanningCompetitionType(`${macrocycle.deadlineLabel || ''} ${macrocycle.name || ''}`) || coveredBySchedule(macrocycle.deadlineDate)) return;
+                const groupKey = normalizePlanningGroupKey(
+                    macrocycle.groupKey || inferPlanningGroupKey(`${macrocycle.group || ''} ${macrocycle.name || ''}`, 'federal_a')
+                );
+                if (!isPlanningCompetitionType(`${macrocycle.deadlineLabel || ''} ${macrocycle.name || ''}`) || coveredBySchedule(macrocycle.deadlineDate, groupKey)) return;
                 addCandidate({
                     id: `${macrocycle.id}-deadline`,
                     name: macrocycle.deadlineLabel || macrocycle.name,
+                    groupKey,
                     startDate: macrocycle.deadlineDate,
                     endDate: macrocycle.deadlineDate,
                     source: 'deadline'
@@ -3197,15 +3279,17 @@
             );
         }
 
-        function getNextPlanningCompetitionCountdown(referenceDate = new Date()) {
+        function getNextPlanningCompetitionCountdown(referenceDate = new Date(), requestedGroupKey = '') {
             const today = getPlanningLocalDateIso(referenceDate);
-            const competition = getPlanningCompetitionMilestones().find(item => item.endDate >= today);
+            const groupKey = requestedGroupKey ? normalizePlanningGroupKey(requestedGroupKey) : '';
+            const competition = getPlanningCompetitionMilestones(groupKey).find(item => item.endDate >= today);
             if (!competition) return null;
             const todayDay = getPlanningIsoDayNumber(today);
             const competitionDay = getPlanningIsoDayNumber(competition.startDate);
             const sessions = getPlanningCollection('session')
                 .filter(session => /^\d{4}-\d{2}-\d{2}$/.test(String(session.date || '')))
                 .filter(session => session.date >= today && session.date < competition.startDate)
+                .filter(session => normalizePlanningGroupKey(session.groupKey) === competition.groupKey)
                 .filter(session => !isPlanningCompetitionType(session.type))
                 .filter(session => !normalizePlanningComparisonText(session.status).includes('annul'));
             const volume = summarizePlanningSessions(sessions);
@@ -3218,6 +3302,13 @@
                 training: volume.training,
                 stages: volume.stages
             };
+        }
+
+        function getPlanningCompetitionCountdowns(referenceDate = new Date()) {
+            return PLANNING_GROUPS.map(group => ({
+                group,
+                countdown: getNextPlanningCompetitionCountdown(referenceDate, group.key)
+            }));
         }
 
         function getPlanningScheduleSeasonKey(config) {
@@ -3275,9 +3366,10 @@
                     if (iso < normalized.seasonStart || iso > normalized.seasonEnd) return;
                     if (event.dayMode === 'start' && iso !== event.startDate) return;
                     if (event.dayMode === 'weekdays' && (date.getDay() === 0 || date.getDay() === 6)) return;
-                    if (event.replaceRecurring) replacedDates.add(iso);
+                    if (event.replaceRecurring) replacedDates.add(`${event.groupKey}|${iso}`);
                     sessions.push(normalizePlanningSession({
                         id: `AUTO-EVENT-${event.id}-${iso}`,
+                        groupKey: event.groupKey,
                         date: iso,
                         startTime: event.startTime,
                         endTime: event.endTime,
@@ -3292,13 +3384,15 @@
             });
             planningDateRange(normalized.seasonStart, normalized.seasonEnd, date => {
                 const iso = planningDateToIso(date);
-                if (replacedDates.has(iso)) return;
                 if (normalized.excludePublicHolidays && FRANCE_PUBLIC_HOLIDAYS.has(iso)) return;
                 const holiday = isPlanningHolidayDate(iso, normalized);
                 const rules = holiday ? normalized.holidayRules : normalized.regularRules;
-                rules.filter(rule => rule.weekday === date.getDay()).forEach((rule, ruleIndex) => {
+                rules.filter(rule => rule.weekday === date.getDay())
+                    .filter(rule => !replacedDates.has(`${rule.groupKey}|${iso}`))
+                    .forEach((rule, ruleIndex) => {
                     sessions.push(normalizePlanningSession({
                         id: `AUTO-${holiday ? 'VAC' : 'REG'}-${rule.id}-${iso}`,
+                        groupKey: rule.groupKey,
                         date: iso,
                         startTime: rule.startTime,
                         endTime: rule.endTime,
@@ -3307,7 +3401,7 @@
                         notes: rule.label,
                         source: holiday ? 'generated_holiday' : 'generated_regular'
                     }, `AUTO-${holiday ? 'VAC' : 'REG'}-${ruleIndex + 1}-${iso}`));
-                });
+                    });
             });
             return sessions.sort((left, right) => left.date.localeCompare(right.date) || left.startTime.localeCompare(right.startTime) || left.id.localeCompare(right.id));
         }
@@ -3342,6 +3436,7 @@
                     !removedGeneratedIds.has(session.id) &&
                     session.date === (manual.generatedReferenceDate || manual.date) &&
                     session.type === (manual.generatedReferenceType || manual.type) &&
+                    normalizePlanningGroupKey(session.groupKey) === normalizePlanningGroupKey(manual.groupKey) &&
                     (!manual.generatedReferenceStartTime || session.startTime === manual.generatedReferenceStartTime)
                 );
                 if (match) removedGeneratedIds.add(match.id);
@@ -3351,7 +3446,8 @@
                 const originalDate = legacyIdDate ? legacyIdDate[1] : legacy.date;
                 const match = generatedSessions.find(session =>
                     !removedGeneratedIds.has(session.id) &&
-                    (session.date === legacy.date || session.date === originalDate) && session.type === legacy.type
+                    (session.date === legacy.date || session.date === originalDate) && session.type === legacy.type &&
+                    normalizePlanningGroupKey(session.groupKey) === normalizePlanningGroupKey(legacy.groupKey)
                 );
                 if (!match) {
                     manualSessions.push({...legacy, source: 'manual'});
@@ -4186,6 +4282,7 @@
                 planningMicrocycle: shortText(source.planningMicrocycle || 'all', 180) || 'all',
                 planningMicroSearch: shortText(source.planningMicroSearch, 160),
                 planningSession: shortText(source.planningSession || 'all', 240) || 'all',
+                planningSessionGroup: ['all', 'federal_a', 'federal_b'].includes(source.planningSessionGroup) ? source.planningSessionGroup : 'all',
                 planningSessionSearch: shortText(source.planningSessionSearch, 160),
                 workloadPeriod: source.workloadPeriod === 'month' ? 'month' : 'week',
                 workloadMetric: source.workloadMetric === 'hours' ? 'hours' : 'sessions',
@@ -4222,6 +4319,7 @@
                 planningMicrocycle: readSelect('planning-micro-filter', previous.planningMicrocycle),
                 planningMicroSearch: readText('planning-micro-search', previous.planningMicroSearch, 160),
                 planningSession: readSelect('planning-session-filter', previous.planningSession),
+                planningSessionGroup: readSelect('planning-session-group-filter', previous.planningSessionGroup),
                 planningSessionSearch: readText('planning-session-search', previous.planningSessionSearch, 160),
                 workloadPeriod: readSelect('planning-workload-period', previous.workloadPeriod),
                 workloadMetric: readSelect('planning-workload-metric', previous.workloadMetric),
@@ -4248,6 +4346,7 @@
             setSelect('gymnasts-age-filter', preferences.gymnastAge);
             setText('planning-micro-search', preferences.planningMicroSearch);
             setText('planning-session-search', preferences.planningSessionSearch);
+            setSelect('planning-session-group-filter', preferences.planningSessionGroup);
             setSelect('planning-workload-period', preferences.workloadPeriod);
             setSelect('planning-workload-metric', preferences.workloadMetric);
             setSelect('movement-program-filter', preferences.movementProgram);
@@ -6077,7 +6176,8 @@
             const row = document.createElement('div');
             row.className = 'planning-schedule-rule-row rounded-lg border border-gray-200 bg-white p-2';
             row.dataset.ruleId = normalized.id;
-            row.innerHTML = `<div class="grid grid-cols-2 gap-2 sm:grid-cols-6">
+            row.innerHTML = `<div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+                <label class="text-[9px] font-bold text-gray-500">Groupe<select data-rule-field="groupKey" class="mt-1 w-full rounded border border-gray-200 bg-white p-2 text-[10px] font-normal">${PLANNING_GROUPS.map(group => `<option value="${group.key}"${group.key === normalized.groupKey ? ' selected' : ''}>${escapeHtml(group.label)}</option>`).join('')}</select></label>
                 <label class="text-[9px] font-bold text-gray-500">Jour<select data-rule-field="weekday" class="mt-1 w-full rounded border border-gray-200 bg-white p-2 text-[10px] font-normal">${PLANNING_WEEKDAYS.map(day => `<option value="${day.value}"${day.value === normalized.weekday ? ' selected' : ''}>${day.label}</option>`).join('')}</select></label>
                 <label class="text-[9px] font-bold text-gray-500">Début<input data-rule-field="startTime" type="time" value="${escapeHtml(normalized.startTime)}" class="mt-1 w-full rounded border border-gray-200 p-2 text-[10px] font-normal"></label>
                 <label class="text-[9px] font-bold text-gray-500">Fin<input data-rule-field="endTime" type="time" value="${escapeHtml(normalized.endTime)}" class="mt-1 w-full rounded border border-gray-200 p-2 text-[10px] font-normal"></label>
@@ -6104,6 +6204,7 @@
             row.dataset.eventId = event.id;
             row.innerHTML = `<div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
                 <label class="text-[9px] font-bold text-gray-500 sm:col-span-2">Nom<input data-event-field="name" type="text" maxlength="120" value="${escapeHtml(event.name)}" class="mt-1 w-full rounded border border-gray-200 p-2 text-[10px] font-normal"></label>
+                <label class="text-[9px] font-bold text-gray-500">Groupe<select data-event-field="groupKey" class="mt-1 w-full rounded border border-gray-200 bg-white p-2 text-[10px] font-normal">${PLANNING_GROUPS.map(group => `<option value="${group.key}"${group.key === event.groupKey ? ' selected' : ''}>${escapeHtml(group.label)}</option>`).join('')}</select></label>
                 <label class="text-[9px] font-bold text-gray-500">Type<select data-event-field="type" class="mt-1 w-full rounded border border-gray-200 bg-white p-2 text-[10px] font-normal"><option${event.type === 'Stage' ? ' selected' : ''}>Stage</option><option${event.type === 'Compétition' ? ' selected' : ''}>Compétition</option><option${event.type === 'Entraînement' ? ' selected' : ''}>Entraînement</option><option${!['Stage','Compétition','Entraînement'].includes(event.type) ? ' selected' : ''}>Autre</option></select></label>
                 <label class="text-[9px] font-bold text-gray-500">Jours<select data-event-field="dayMode" class="mt-1 w-full rounded border border-gray-200 bg-white p-2 text-[10px] font-normal"><option value="all"${event.dayMode === 'all' ? ' selected' : ''}>Tous les jours</option><option value="weekdays"${event.dayMode === 'weekdays' ? ' selected' : ''}>Lun–ven</option><option value="start"${event.dayMode === 'start' ? ' selected' : ''}>Premier jour</option></select></label>
                 <label class="text-[9px] font-bold text-gray-500">Du<input data-event-field="startDate" type="date" value="${escapeHtml(event.startDate)}" class="mt-1 w-full rounded border border-gray-200 p-2 text-[10px] font-normal"></label>
@@ -6141,6 +6242,7 @@
                 const value = field => row.querySelector(`[data-rule-field="${field}"]`).value;
                 return normalizePlanningScheduleRule({
                     id: row.dataset.ruleId || `${prefix}-${index + 1}`,
+                    groupKey: value('groupKey'),
                     weekday: Number(value('weekday')),
                     startTime: value('startTime'), endTime: value('endTime'),
                     type: value('type'), label: value('label')
@@ -6154,6 +6256,7 @@
                 const value = field => input(field).value;
                 return normalizePlanningEventRule({
                     id: row.dataset.eventId || `EVENT-${index + 1}`,
+                    groupKey: value('groupKey'),
                     name: value('name'), type: value('type'), dayMode: value('dayMode'),
                     startDate: value('startDate'), endDate: value('endDate'),
                     startTime: value('startTime'), endTime: value('endTime'),
@@ -6214,7 +6317,11 @@
                 }
                 const generated = generatePlanningSessionsFromConfig(config);
                 const volume = summarizePlanningSessions(generated);
-                preview.textContent = `Aperçu automatique : ${volume.sessions} séance${volume.sessions === 1 ? '' : 's'} · ${formatPlanningHours(volume.hours)} · ${volume.training} entraînement${volume.training === 1 ? '' : 's'} · ${volume.stages} jour${volume.stages === 1 ? '' : 's'} de stage · ${volume.competitions} jour${volume.competitions === 1 ? '' : 's'} de compétition.`;
+                const byGroup = PLANNING_GROUPS.map(group => {
+                    const groupVolume = summarizePlanningSessions(generated.filter(session => session.groupKey === group.key));
+                    return `${group.label} : ${groupVolume.sessions} séance${groupVolume.sessions === 1 ? '' : 's'} · ${formatPlanningHours(groupVolume.hours)}`;
+                }).join(' | ');
+                preview.textContent = `Aperçu automatique : ${volume.sessions} séance${volume.sessions === 1 ? '' : 's'} · ${formatPlanningHours(volume.hours)}. ${byGroup}.`;
             } catch (error) {
                 preview.textContent = `Aperçu indisponible : ${error.message}`;
             }
@@ -6242,6 +6349,29 @@
             });
             document.getElementById('modal-planning-schedule').classList.remove('hidden');
             updatePlanningSchedulePreview();
+        }
+
+        function openPlanningCompetitionEditor(groupKey = 'federal_a') {
+            openPlanningScheduleModal();
+            addPlanningEventRow({
+                id: planningEditorUid('COMP'),
+                groupKey: normalizePlanningGroupKey(groupKey),
+                name: 'Nouvelle compétition',
+                type: 'Compétition',
+                startDate: '',
+                endDate: '',
+                dayMode: 'all',
+                replaceRecurring: true,
+                notes: ''
+            });
+            const rows = document.querySelectorAll('#planning-event-rules .planning-event-row');
+            const row = rows.length ? rows[rows.length - 1] : null;
+            if (row && typeof row.scrollIntoView === 'function') row.scrollIntoView({block: 'center', behavior: 'smooth'});
+            const nameInput = row && row.querySelector('[data-event-field="name"]');
+            if (nameInput) {
+                nameInput.focus();
+                nameInput.select();
+            }
         }
 
         function closePlanningScheduleModal() {
@@ -6613,6 +6743,8 @@
                 common.push(planningBulkBlock('apparatuses', 'les agrès prioritaires', `<select name="bulk_apparatus_mode" class="mb-2 w-full rounded-lg border border-gray-300 bg-white p-2 text-xs"><option value="replace">Remplacer la sélection</option><option value="add">Ajouter à l’existant</option><option value="remove">Retirer de l’existant</option></select>${planningBulkCheckboxOptions('bulk_apparatuses', PROGRESSION_APPARATUS)}`));
             } else if (type === 'session') {
                 const microcycles = getPlanningCollection('microcycle').map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(`${formatPlanningPeriod(item.startDate, item.endDate)} — ${item.name}`)}</option>`).join('');
+                const groups = PLANNING_GROUPS.map(group => `<option value="${group.key}">${escapeHtml(group.label)}</option>`).join('');
+                common.push(planningBulkBlock('group', 'le groupe', `<select name="bulk_group_key" class="w-full rounded-lg border border-gray-300 bg-white p-2 text-xs">${groups}</select>`));
                 common.push(planningBulkBlock('session_type', 'le type de séance', '<input name="bulk_session_type" type="text" maxlength="60" value="Entraînement" class="w-full rounded-lg border border-gray-300 bg-white p-2 text-xs">'));
                 common.push(planningBulkBlock('times', 'les horaires', '<div class="grid grid-cols-2 gap-2"><label class="text-[9px] font-bold text-gray-500">Début<input name="bulk_start_time" type="time" class="mt-1 w-full rounded-lg border border-gray-300 bg-white p-2 text-xs"></label><label class="text-[9px] font-bold text-gray-500">Fin<input name="bulk_end_time" type="time" class="mt-1 w-full rounded-lg border border-gray-300 bg-white p-2 text-xs"></label></div>'));
                 common.push(planningBulkBlock('microcycle', 'le microcycle lié', `<select name="bulk_microcycle_id" class="w-full rounded-lg border border-gray-300 bg-white p-2 text-xs">${microcycles}</select>`));
@@ -6704,6 +6836,7 @@
                     const original = location.session;
                     const next = {...original};
                     applyCommon(next);
+                    if (enabled.has('group')) next.groupKey = normalizePlanningGroupKey(form.get('bulk_group_key'));
                     if (enabled.has('session_type')) next.type = normalizePlanningText(form.get('bulk_session_type') || 'Entraînement', 60);
                     if (enabled.has('times')) {
                         next.startTime = normalizePlanningText(form.get('bulk_start_time'), 5);
@@ -6750,7 +6883,10 @@
                     applyCommon(item);
                     if (type === 'macrocycle') {
                         if (enabled.has('season')) item.season = normalizePlanningText(form.get('bulk_season'), 30);
-                        if (enabled.has('group')) item.group = normalizePlanningText(form.get('bulk_group'), 100);
+                        if (enabled.has('group')) {
+                            item.group = normalizePlanningText(form.get('bulk_group'), 100);
+                            item.groupKey = inferPlanningGroupKey(item.group, item.groupKey);
+                        }
                         if (enabled.has('sessions_per_week'))
                             item.sessionsPerWeek = Math.max(0, Math.trunc(Number(form.get('bulk_sessions_per_week')) || 0));
                         if (enabled.has('deadline')) {
@@ -6828,7 +6964,7 @@
                 metrics = `${volume.sessions} séance${volume.sessions === 1 ? '' : 's'} · ${formatPlanningHours(volume.hours)}`;
             } else {
                 const microcycle = getPlanningEntity('microcycle', item.microcycleId);
-                badge = escapeHtml(microcycle ? microcycle.name : 'Sans microcycle');
+                badge = escapeHtml(`${getPlanningGroupLabel(item.groupKey)} · ${microcycle ? microcycle.name : 'Sans microcycle'}`);
                 description = escapeHtml(item.notes || `${item.type || 'Séance'} · ${item.status || 'Planifié'}`);
                 metrics = `${item.startTime && item.endTime ? `${item.startTime}–${item.endTime} · ` : ''}${formatPlanningHours(calculatePlanningSessionHours(item))}`;
                 const apparatusLabels = normalizePlanningWorkTags(item.apparatuses, PROGRESSION_APPARATUS)
@@ -6864,9 +7000,16 @@
             const volume = calculatePlanningVolume(macro);
             const deadline = calculatePlanningVolume(macro, true);
             const config = data.planning.scheduleConfig;
+            const regularRuleCounts = PLANNING_GROUPS.map(group => ({
+                group,
+                count: config.regularRules.filter(rule => inferPlanningGroupKey(rule) === group.key).length
+            }));
+            const regularRuleSummary = regularRuleCounts
+                .map(item => `${item.count} horaire${item.count === 1 ? '' : 's'} ${item.group.label}`)
+                .join(' · ');
             const manualCount = data.planning.microcycles.flatMap(item => item.sessions || []).filter(session => session.source === 'manual').length;
             const automation = document.getElementById('planning-automation-summary');
-            if (automation) automation.innerHTML = `<strong>Zone ${escapeHtml(config.schoolZone)}</strong> · ${config.regularRules.length} horaire${config.regularRules.length === 1 ? '' : 's'} habituel${config.regularRules.length === 1 ? '' : 's'} · ${config.holidayRules.length} horaire${config.holidayRules.length === 1 ? '' : 's'} de vacances · ${config.events.length} stage${config.events.length === 1 ? '' : 's'} / événement${config.events.length === 1 ? '' : 's'} · ${manualCount} séance${manualCount === 1 ? '' : 's'} manuelle${manualCount === 1 ? '' : 's'} conservée${manualCount === 1 ? '' : 's'}.`;
+            if (automation) automation.innerHTML = `<strong>Zone ${escapeHtml(config.schoolZone)}</strong> · ${escapeHtml(regularRuleSummary)} · ${config.holidayRules.length} horaire${config.holidayRules.length === 1 ? '' : 's'} de vacances · ${config.events.length} stage${config.events.length === 1 ? '' : 's'} / événement${config.events.length === 1 ? '' : 's'} · ${manualCount} séance${manualCount === 1 ? '' : 's'} manuelle${manualCount === 1 ? '' : 's'} conservée${manualCount === 1 ? '' : 's'}.`;
             container.innerHTML = `
                 <div class="rounded-lg bg-teal-50 p-2"><strong class="block text-base text-teal-700">${volume.sessions}</strong><span class="text-gray-500">séances / dates</span></div>
                 <div class="rounded-lg bg-blue-50 p-2"><strong class="block text-base text-blue-700">${escapeHtml(formatPlanningHours(volume.hours))}</strong><span class="text-gray-500">volume saison</span></div>
@@ -6877,35 +7020,41 @@
 
         function renderPlanningCompetitionCountdown(referenceDate = new Date()) {
             const container = document.getElementById('planning-competition-countdown');
-            if (!container) return null;
-            const countdown = getNextPlanningCompetitionCountdown(referenceDate);
-            if (!countdown) {
-                container.innerHTML = `<div class="rounded-xl border border-dashed border-purple-200 bg-purple-50 p-3 text-[10px] text-purple-700"><strong class="block text-xs">Aucune compétition à venir</strong><span class="mt-1 block">Ajoutez une date de type « Compétition » dans la programmation ou dans les séances pour activer le décompte.</span></div>`;
-                return null;
-            }
-            const competition = countdown.competition;
-            const dateLabel = competition.startDate === competition.endDate
-                ? formatPlanningDate(competition.startDate)
-                : formatPlanningPeriod(competition.startDate, competition.endDate);
-            const dayLabel = countdown.daysUntil === 0 ? "Aujourd'hui" : `J-${countdown.daysUntil}`;
-            container.innerHTML = `<div class="rounded-xl border border-purple-200 bg-gradient-to-r from-purple-50 to-fuchsia-50 p-3 shadow-sm">
-                <div class="flex flex-wrap items-start justify-between gap-2">
-                    <div class="min-w-0">
-                        <p class="text-[9px] font-black uppercase tracking-wider text-purple-500">Prochaine compétition</p>
-                        <strong class="mt-1 block break-words text-sm text-purple-900">${escapeHtml(competition.name)}</strong>
-                        <span class="mt-1 block text-[10px] font-semibold text-purple-700">${escapeHtml(dateLabel)}</span>
+            if (!container) return [];
+            const results = getPlanningCompetitionCountdowns(referenceDate);
+            container.className = 'mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2';
+            container.innerHTML = results.map(({group, countdown}) => {
+                if (!countdown) {
+                    return `<div class="rounded-xl border border-dashed p-3 text-[10px]" style="border-color:${group.accent};background:${group.background};color:${group.accent}">
+                        <strong class="block text-xs">${escapeHtml(group.label)} · Aucune compétition à venir</strong>
+                        <span class="mt-1 block">Ajoutez une compétition rattachée à ce programme pour activer son échéancier.</span>
+                        <button type="button" onclick="openPlanningCompetitionEditor('${group.key}')" class="mt-3 rounded-lg px-3 py-2 text-[10px] font-bold text-white" style="background:${group.accent}">＋ Ajouter une compétition ${escapeHtml(group.shortLabel)}</button>
+                    </div>`;
+                }
+                const competition = countdown.competition;
+                const dateLabel = competition.startDate === competition.endDate
+                    ? formatPlanningDate(competition.startDate)
+                    : formatPlanningPeriod(competition.startDate, competition.endDate);
+                const dayLabel = countdown.daysUntil === 0 ? "Aujourd'hui" : `J-${countdown.daysUntil}`;
+                return `<div class="rounded-xl border p-3 shadow-sm" style="border-color:${group.accent};background:${group.background}">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="text-[9px] font-black uppercase tracking-wider" style="color:${group.accent}">${escapeHtml(group.label)} · Prochaine compétition</p>
+                            <strong class="mt-1 block break-words text-sm text-gray-900">${escapeHtml(competition.name)}</strong>
+                            <span class="mt-1 block text-[10px] font-semibold" style="color:${group.accent}">${escapeHtml(dateLabel)}</span>
+                        </div>
+                        <span class="rounded-full px-3 py-1.5 text-sm font-black text-white shadow" style="background:${group.accent}">${escapeHtml(dayLabel)}</span>
                     </div>
-                    <span class="rounded-full bg-purple-700 px-3 py-1.5 text-sm font-black text-white shadow">${escapeHtml(dayLabel)}</span>
-                </div>
-                <div class="mt-3 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
-                    <div class="rounded-lg bg-white p-2"><strong class="block text-base text-purple-700">${countdown.sessions}</strong><span class="text-[9px] text-gray-500">séance${countdown.sessions === 1 ? '' : 's'} restante${countdown.sessions === 1 ? '' : 's'}</span></div>
-                    <div class="rounded-lg bg-white p-2"><strong class="block text-base text-blue-700">${escapeHtml(formatPlanningHours(countdown.hours))}</strong><span class="text-[9px] text-gray-500">heures restantes</span></div>
-                    <div class="rounded-lg bg-white p-2"><strong class="block text-base text-teal-700">${countdown.training}</strong><span class="text-[9px] text-gray-500">entraînements</span></div>
-                    <div class="rounded-lg bg-white p-2"><strong class="block text-base text-amber-700">${countdown.stages}</strong><span class="text-[9px] text-gray-500">jours de stage</span></div>
-                </div>
-                <p class="mt-2 text-[9px] leading-relaxed text-purple-600">Calcul effectué à partir des séances planifiées entre aujourd'hui et le début de la compétition. Les séances annulées et les jours de compétition sont exclus.</p>
-            </div>`;
-            return countdown;
+                    <div class="mt-3 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
+                        <div class="rounded-lg bg-white p-2"><strong class="block text-base" style="color:${group.accent}">${countdown.sessions}</strong><span class="text-[9px] text-gray-500">séance${countdown.sessions === 1 ? '' : 's'} restante${countdown.sessions === 1 ? '' : 's'}</span></div>
+                        <div class="rounded-lg bg-white p-2"><strong class="block text-base text-blue-700">${escapeHtml(formatPlanningHours(countdown.hours))}</strong><span class="text-[9px] text-gray-500">heures restantes</span></div>
+                        <div class="rounded-lg bg-white p-2"><strong class="block text-base text-teal-700">${countdown.training}</strong><span class="text-[9px] text-gray-500">entraînements</span></div>
+                        <div class="rounded-lg bg-white p-2"><strong class="block text-base text-amber-700">${countdown.stages}</strong><span class="text-[9px] text-gray-500">jours de stage</span></div>
+                    </div>
+                    <p class="mt-2 text-[9px] leading-relaxed text-gray-600">Seules les séances ${escapeHtml(group.label)} planifiées avant cette compétition sont comptées. Les séances annulées et les jours de compétition sont exclus.</p>
+                </div>`;
+            }).join('');
+            return results;
         }
 
         function buildPlanningCompactPdfRows() {
@@ -7020,7 +7169,7 @@
             const bounds = getPdfPrintSafeBounds(doc);
             const rows = buildPlanningCompactPortraitRows();
             const macrocycles = getPlanningCollection('macrocycle');
-            const countdown = getNextPlanningCompetitionCountdown(referenceDate);
+            const countdowns = getPlanningCompetitionCountdowns(referenceDate);
             const seasons = [...new Set(macrocycles.map(item => item.season).filter(Boolean))].join(' / ');
             doc.setFillColor(15, 118, 110);
             doc.rect(0, 0, bounds.pageWidth, 38, 'F');
@@ -7034,10 +7183,10 @@
             doc.text(`Export du ${new Date().toLocaleDateString('fr-FR')}`, bounds.right, 22, {align: 'right'});
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(7.5);
-            const countdownText = countdown
-                ? `Prochaine compétition : ${countdown.competition.name} · ${formatPlanningDate(countdown.competition.startDate)} · ${countdown.daysUntil === 0 ? "aujourd'hui" : `J-${countdown.daysUntil}`} · ${countdown.sessions} séance(s) · ${formatPlanningHours(countdown.hours)} restantes`
-                : 'Aucune compétition à venir renseignée dans la planification.';
-            doc.text(doc.splitTextToSize(countdownText, bounds.width).slice(0, 2), bounds.left, 29);
+            const countdownText = countdowns.map(({group, countdown}) => countdown
+                ? `${group.label} : ${countdown.competition.name} · ${formatPlanningDate(countdown.competition.startDate)} · ${countdown.daysUntil === 0 ? "aujourd'hui" : `J-${countdown.daysUntil}`} · ${countdown.sessions} séance(s) · ${formatPlanningHours(countdown.hours)} restantes`
+                : `${group.label} : aucune compétition à venir.`);
+            doc.text(countdownText.flatMap(line => doc.splitTextToSize(line, bounds.width).slice(0, 1)), bounds.left, 29);
             doc.autoTable({
                 startY: 43,
                 head: [['Cycle', 'Période', 'Objectif / repères', 'Volume']],
@@ -7181,7 +7330,8 @@
         function renderPlanningSessionFilter() {
             const select = document.getElementById('planning-session-filter');
             if (!select) return;
-            const selected = select.value || getUiFilterPreferences().planningSession || 'all';
+            const preferences = getUiFilterPreferences();
+            const selected = select.value || preferences.planningSession || 'all';
             select.innerHTML = '<option value="all">Tous les microcycles</option>';
             [...getPlanningCollection('microcycle')]
                 .sort((a, b) => a.startDate.localeCompare(b.startDate) || a.name.localeCompare(b.name, 'fr'))
@@ -7192,23 +7342,29 @@
                     select.appendChild(option);
                 });
             select.value = Array.from(select.options).some(option => option.value === selected) ? selected : 'all';
+            const groupSelect = document.getElementById('planning-session-group-filter');
+            if (groupSelect && Array.from(groupSelect.options).some(option => option.value === preferences.planningSessionGroup))
+                groupSelect.value = groupSelect.value || preferences.planningSessionGroup;
         }
 
         function renderPlanningSessions() {
             const container = document.getElementById('planning-session-list');
             if (!container) return;
             const filter = document.getElementById('planning-session-filter');
+            const groupFilter = document.getElementById('planning-session-group-filter');
             const searchInput = document.getElementById('planning-session-search');
             const selectedMicrocycle = filter ? filter.value : 'all';
+            const selectedGroup = groupFilter ? groupFilter.value : 'all';
             const search = String(searchInput ? searchInput.value : '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('fr').trim();
             saveUiFilterPreferences();
             const items = getPlanningCollection('session')
                 .filter(item => selectedMicrocycle === 'all' || item.microcycleId === selectedMicrocycle)
+                .filter(item => selectedGroup === 'all' || normalizePlanningGroupKey(item.groupKey) === selectedGroup)
                 .filter(item => {
                     if (!search) return true;
                     const microcycle = getPlanningEntity('microcycle', item.microcycleId);
                     const haystack = [item.date, formatPlanningDate(item.date), item.startTime, item.endTime,
-                        item.type, item.status, item.notes, microcycle && microcycle.name,
+                        item.type, item.status, item.notes, getPlanningGroupLabel(item.groupKey), microcycle && microcycle.name,
                         ...normalizePlanningWorkTags(item.apparatuses, PROGRESSION_APPARATUS).map(key => (PROGRESSION_APPARATUS.find(entry => entry.key === key) || {}).label),
                         ...normalizePlanningWorkTags(item.technicalProfiles, PROGRESSION_FAMILIES).map(key => (PROGRESSION_FAMILIES.find(entry => entry.key === key) || {}).label)]
                         .join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('fr');
@@ -7344,15 +7500,18 @@
 
         function renderPlanningWorkloadCharts() {
             const filter = document.getElementById('planning-session-filter');
+            const groupFilter = document.getElementById('planning-session-group-filter');
             const periodInput = document.getElementById('planning-workload-period');
             const metricInput = document.getElementById('planning-workload-metric');
             if (!periodInput || !metricInput) return;
             const selectedMicrocycle = filter ? filter.value : 'all';
+            const selectedGroup = groupFilter ? groupFilter.value : 'all';
             const period = periodInput.value === 'month' ? 'month' : 'week';
             const metric = metricInput.value === 'hours' ? 'hours' : 'sessions';
             saveUiFilterPreferences();
             const sessions = getPlanningCollection('session')
-                .filter(item => selectedMicrocycle === 'all' || item.microcycleId === selectedMicrocycle);
+                .filter(item => selectedMicrocycle === 'all' || item.microcycleId === selectedMicrocycle)
+                .filter(item => selectedGroup === 'all' || normalizePlanningGroupKey(item.groupKey) === selectedGroup);
             renderPlanningWorkloadChart('apparatus', buildPlanningWorkloadData(sessions, period, metric, PROGRESSION_APPARATUS, 'apparatuses'), metric);
             renderPlanningWorkloadChart('profile', buildPlanningWorkloadData(sessions, period, metric, PROGRESSION_FAMILIES, 'technicalProfiles'), metric);
         }
@@ -7822,6 +7981,7 @@
                     ${planningDetailRow('Mésocycle', mesocycle ? `${mesocycle.phase || 'PPS'} · ${mesocycle.code} — ${mesocycle.name}` : 'Non rattaché')}
                     ${planningDetailRow('Date', formatPlanningDate(item.date))}
                     ${planningDetailRow('Horaire', item.startTime && item.endTime ? `${item.startTime}–${item.endTime}` : 'Horaire libre')}
+                    ${planningDetailRow('Programme', getPlanningGroupLabel(item.groupKey))}
                     ${planningDetailRow('Type', item.type)}
                     ${planningDetailRow('Durée', formatPlanningHours(calculatePlanningSessionHours(item)))}
                     ${planningDetailRow('Origine', sourceLabel)}
@@ -7928,10 +8088,12 @@
             document.getElementById('planning-editor-id').value = existing ? existing.id : '';
             document.getElementById('planning-editor-title').textContent = `${existing ? 'Modifier' : 'Ajouter'} ${type === 'session' ? 'une' : 'un'} ${getPlanningTypeLabel(type).toLocaleLowerCase('fr')}`;
             if (type === 'macrocycle') {
+                const groupOptions = PLANNING_GROUPS.map(group => ({value: group.key, label: group.label}));
                 fields.innerHTML = [
                     planningEditorField('name', 'Nom', item.name, {required: true}),
                     planningEditorField('season', 'Saison', item.season, {required: true}),
                     planningEditorField('group', 'Groupe / catégorie', item.group, {full: true}),
+                    planningEditorField('groupKey', 'Programme de référence', normalizePlanningGroupKey(item.groupKey || inferPlanningGroupKey(item.group || item.name)), {type: 'select', options: groupOptions, full: true}),
                     planningEditorField('startDate', 'Début', item.startDate, {type: 'date'}),
                     planningEditorField('endDate', 'Fin', item.endDate, {type: 'date'}),
                     planningEditorField('sessionsPerWeek', 'Séances de référence par semaine', item.sessionsPerWeek, {type: 'number', min: 0, step: 1}),
@@ -7996,8 +8158,10 @@
                     value: microcycle.id,
                     label: `${formatPlanningPeriod(microcycle.startDate, microcycle.endDate)} — ${microcycle.name}`
                 }));
+                const groupOptions = PLANNING_GROUPS.map(group => ({value: group.key, label: group.label}));
                 fields.innerHTML = [
                     planningEditorField('microcycleId', 'Microcycle lié', defaultMicrocycleId, {type: 'select', options: microcycleOptions, full: true, required: true}),
+                    planningEditorField('groupKey', 'Groupe', normalizePlanningGroupKey(item.groupKey), {type: 'select', options: groupOptions, full: true, required: true}),
                     planningEditorField('date', 'Date', item.date, {type: 'date', required: true}),
                     planningEditorField('type', 'Type de séance', item.type || 'Entraînement', {required: true}),
                     planningEditorField('startTime', 'Heure de début', item.startTime, {type: 'time'}),
@@ -8021,6 +8185,7 @@
             row.dataset.sessionSource = session.source || 'manual';
             row.dataset.sessionEventId = session.eventId || '';
             row.dataset.sessionMesocycleId = session.mesocycleId || '';
+            row.dataset.sessionGroupKey = normalizePlanningGroupKey(session.groupKey);
             row.dataset.replacesGenerated = session.replacesGenerated ? 'true' : 'false';
             row.dataset.generatedReferenceDate = session.generatedReferenceDate || '';
             row.dataset.generatedReferenceType = session.generatedReferenceType || '';
@@ -8032,6 +8197,7 @@
             row.dataset.originalSession = JSON.stringify({
                 date: session.date || '', startTime: session.startTime || '', endTime: session.endTime || '',
                 type: session.type || 'Entraînement', status: session.status || 'Planifié', notes: session.notes || '',
+                groupKey: normalizePlanningGroupKey(session.groupKey),
                 apparatuses: sessionApparatuses, technicalProfiles: sessionTechnicalProfiles
             });
             row.innerHTML = `
@@ -8040,6 +8206,7 @@
                     <label class="text-[9px] font-bold text-gray-500">Début<input data-session-field="startTime" type="time" value="${escapeHtml(session.startTime || '')}" class="mt-1 w-full rounded border border-gray-200 p-2 text-[10px] font-normal"></label>
                     <label class="text-[9px] font-bold text-gray-500">Fin<input data-session-field="endTime" type="time" value="${escapeHtml(session.endTime || '')}" class="mt-1 w-full rounded border border-gray-200 p-2 text-[10px] font-normal"></label>
                     <button type="button" class="self-end rounded border border-red-200 bg-red-50 p-2 text-[10px] font-bold text-red-600" aria-label="Supprimer la séance">Supprimer</button>
+                    <label class="text-[9px] font-bold text-gray-500">Groupe<select data-session-field="groupKey" class="mt-1 w-full rounded border border-gray-200 bg-white p-2 text-[10px] font-normal">${PLANNING_GROUPS.map(group => `<option value="${group.key}"${group.key === normalizePlanningGroupKey(session.groupKey) ? ' selected' : ''}>${escapeHtml(group.label)}</option>`).join('')}</select></label>
                     <label class="text-[9px] font-bold text-gray-500 sm:col-span-2">Type<input data-session-field="type" type="text" value="${escapeHtml(session.type || 'Entraînement')}" class="mt-1 w-full rounded border border-gray-200 p-2 text-[10px] font-normal"></label>
                     <label class="text-[9px] font-bold text-gray-500">Statut<input data-session-field="status" type="text" value="${escapeHtml(session.status || 'Planifié')}" class="mt-1 w-full rounded border border-gray-200 p-2 text-[10px] font-normal"></label>
                     <label class="text-[9px] font-bold text-gray-500 sm:col-span-2">Notes<input data-session-field="notes" type="text" value="${escapeHtml(session.notes || '')}" class="mt-1 w-full rounded border border-gray-200 p-2 text-[10px] font-normal"></label>
@@ -8061,6 +8228,7 @@
                 const current = {
                     date: read('date'), startTime: read('startTime'), endTime: read('endTime'),
                     type: read('type'), status: read('status'), notes: read('notes'),
+                    groupKey: normalizePlanningGroupKey(read('groupKey') || row.dataset.sessionGroupKey),
                     apparatuses: [], technicalProfiles: []
                 };
                 const readWorkTags = (field, definitions, datasetValue) => {
@@ -8074,7 +8242,7 @@
                 current.technicalProfiles = readWorkTags('technicalProfiles', PROGRESSION_FAMILIES, row.dataset.sessionTechnicalProfiles);
                 let original = {};
                 try { original = JSON.parse(row.dataset.originalSession || '{}'); } catch (_) {}
-                const scalarChanged = ['date', 'startTime', 'endTime', 'type', 'status', 'notes']
+                const scalarChanged = ['date', 'startTime', 'endTime', 'type', 'status', 'notes', 'groupKey']
                     .some(field => String(current[field] || '') !== String(original[field] || ''));
                 const workTagsChanged = ['apparatuses', 'technicalProfiles'].some(field =>
                     JSON.stringify(current[field]) !== JSON.stringify(normalizePlanningWorkTags(original[field], field === 'apparatuses' ? PROGRESSION_APPARATUS : PROGRESSION_FAMILIES))
@@ -8112,6 +8280,7 @@
                 const targetMicrocycle = data.planning.microcycles.find(item => item.id === targetMicrocycleId) || null;
                 const date = normalizePlanningText(form.get('date'), 10);
                 const sessionType = normalizePlanningText(form.get('type') || 'Entraînement', 60);
+                const groupKey = normalizePlanningGroupKey(form.get('groupKey'));
                 const startTime = normalizePlanningText(form.get('startTime'), 5);
                 const endTime = normalizePlanningText(form.get('endTime'), 5);
                 const apparatuses = normalizePlanningWorkTags(form.getAll('apparatuses'), PROGRESSION_APPARATUS);
@@ -8131,9 +8300,9 @@
                 const original = existingLocation ? existingLocation.session : {};
                 const sessionId = original.id || `SESSION-${targetMicrocycle.id}-${Date.now().toString(36).toUpperCase()}`;
                 const changed = !existingLocation || existingLocation.microcycle.id !== targetMicrocycle.id ||
-                    ['date', 'startTime', 'endTime', 'type', 'status', 'notes'].some(field => {
+                    ['date', 'startTime', 'endTime', 'type', 'status', 'notes', 'groupKey'].some(field => {
                         const nextValues = {
-                            date, startTime, endTime, type: sessionType,
+                            date, startTime, endTime, type: sessionType, groupKey,
                             status: normalizePlanningText(form.get('status') || 'Planifié', 60),
                             notes: normalizePlanningText(form.get('notes'), 1000)
                         };
@@ -8147,6 +8316,7 @@
                     ...original,
                     id: sessionId,
                     date,
+                    groupKey,
                     startTime,
                     endTime,
                     type: sessionType,
@@ -8201,6 +8371,7 @@
                 next = {...common,
                     season: normalizePlanningText(form.get('season'), 30),
                     group: normalizePlanningText(form.get('group'), 100),
+                    groupKey: normalizePlanningGroupKey(form.get('groupKey') || inferPlanningGroupKey(form.get('group'))),
                     sessionsPerWeek: Math.max(0, Number(form.get('sessionsPerWeek')) || 0),
                     deadlineLabel: normalizePlanningText(form.get('deadlineLabel'), 100),
                     deadlineDate: normalizePlanningText(form.get('deadlineDate'), 10),
